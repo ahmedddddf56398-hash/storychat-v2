@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StoryChat v2 - منصتي الخاصة</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#141824" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- الشاشة الرئيسية: مكتبة الشخصيات والقصص -->
+  <div id="view-home" class="view active">
+    <header class="topbar">
+      <div class="brand">
+        <h1>StoryChat</h1>
+        <span class="badge">v2</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-open-settings" class="icon-btn" title="الإعدادات والمفاتيح">⚙️</button>
+        <button id="btn-new-char" class="primary-btn">+ قصة جديدة</button>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <input type="text" id="search-input" placeholder="ابحث بالاسم أو القصة أو الطبع..." />
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-pill active" data-filter="all">الكل</button>
+        <button class="filter-pill" data-filter="duo">ثنائية</button>
+        <button class="filter-pill" data-filter="single">فردية</button>
+        <button class="filter-pill" data-filter="drama">دراما وتوتر</button>
+        <button class="filter-pill" data-filter="romance">رومانسية</button>
+        <button class="filter-pill" data-filter="mystery">غموض ومناورة</button>
+      </div>
+      <div class="list-meta">
+        <span id="char-count">0 قصة</span>
+        <span id="key-warning" class="warn-chip hidden">أضف مفتاح API من ⚙️</span>
+      </div>
+    </div>
+
+    <main id="char-list" class="char-list"></main>
+  </div>
+
+  <!-- شاشة المحادثة السينمائية -->
+  <div id="view-chat" class="view">
+    <header class="chat-header">
+      <button id="btn-back" class="icon-btn" title="رجوع">→</button>
+      <img id="chat-avatar" class="avatar" src="" alt="" />
+      <div class="chat-meta">
+        <h2 id="chat-title">اسم القصة</h2>
+        <span id="chat-subtitle" class="status-text">جاهز</span>
+      </div>
+      <div class="chat-actions">
+        <button id="btn-mode-toggle" class="mode-pill" title="تبديل المحرك">Google</button>
+        <button id="btn-memory-info" class="icon-btn" title="ذاكرة القصة">🧠</button>
+        <button id="btn-edit-current" class="icon-btn" title="تعديل القصة">✏️</button>
+        <button id="btn-reset-chat" class="icon-btn" title="بدء من جديد">↺</button>
+      </div>
+    </header>
+
+    <main id="chat-messages" class="chat-messages"></main>
+
+    <!-- شريط أزرار المخرج -->
+    <div class="director-bar">
+      <button class="dir-btn" data-action="continue">🎬 أكمل المشهد</button>
+      <button class="dir-btn" data-action="timeskip">⏩ قفزة زمنية</button>
+      <button class="dir-btn" data-action="behind">👁️ خلف الكواليس</button>
+      <button class="dir-btn" data-action="initiative">💬 مبادرة الشخصية</button>
+      <button class="dir-btn" data-action="regen">🔄 إعادة آخر رد</button>
+    </div>
+
+    <footer class="chat-input-bar">
+      <textarea id="msg-input" rows="1" placeholder="اكتب كلامك أو فعلك..."></textarea>
+      <button id="btn-send" class="send-btn" title="إرسال">➤</button>
+    </footer>
+  </div>
+
+  <!-- نافذة الإعدادات وفحص المفتاح -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚙️ الإعدادات والمحركات</h3>
+        <button class="close-modal icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>اسمك داخل القصص</label>
+        <input type="text" id="input-user-name" placeholder="مثلاً: أحمد" />
+
+        <label>ملف حقائقك الثابتة (تتذكره كل الشخصيات دائماً)</label>
+        <textarea id="input-user-bio" rows="2" placeholder="مثلاً: طالب جامعي، هادئ وذكي، لا ينخدع بسهولة..."></textarea>
+
+        <hr />
+
+        <label>مفتاح Google AI Studio (يُحفظ على هاتفك فقط)</label>
+        <input type="password" id="input-google-key" placeholder="AIzaSy..." />
+
+        <button id="btn-test-google" class="secondary-btn full-btn">🔍 فحص المفتاح وجلب النماذج المتاحة</button>
+        <div id="google-test-status" class="status-box hidden"></div>
+
+        <label>المحرك الأساسي (Google)</label>
+        <select id="input-google-model">
+          <option value="gemma-4-31b-it">Gemma 4 31B (افتراضي - 14,400/يوم)</option>
+          <option value="gemma-4-26b-a4b-it">Gemma 4 26B (احتياطي ضخم - 14,400/يوم)</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (سريع - 500/يوم)</option>
+          <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (500/يوم)</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
+        </select>
+
+        <label>حجم نافذة المشهد الحي (باقي المحادثة يُحفظ في الذاكرة التراكمية)</label>
+        <select id="input-window-size">
+          <option value="12">آخر 12 رسالة (أخف وأسرع)</option>
+          <option value="16" selected>آخر 16 رسالة (متوازن - موصى به)</option>
+          <option value="20">آخر 20 رسالة (تفاصيل أكثر)</option>
+          <option value="24">آخر 24 رسالة (سياق أطول)</option>
+        </select>
+
+        <hr />
+
+        <label>مفتاح OpenRouter (اختياري - للمسار الحر 50/يوم)</label>
+        <input type="password" id="input-or-key" placeholder="sk-or-v1-..." />
+
+        <label>نموذج OpenRouter المجاني</label>
+        <input type="text" id="input-or-model" placeholder="مثلاً: deepseek/deepseek-chat-v3-0324:free" />
+
+        <label class="check-row">
+          <input type="checkbox" id="input-auto-route" />
+          <span>تحويل تلقائي إلى OpenRouter عند رصد عبارات صريحة (إن توفر المفتاح)</span>
+        </label>
+
+        <hr />
+
+        <div class="backup-row">
+          <button id="btn-export-json" class="secondary-btn">⬇️ نسخ احتياطي</button>
+          <label class="secondary-btn file-label">
+            ⬆️ استعادة نسخة
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-save-settings" class="primary-btn full">حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إنشاء / تعديل قصة + التوليد بالذكاء الاصطناعي -->
+  <div id="modal-char" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-char-title">قصة / شخصية جديدة</h3>
+        <button class="close-modal icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-gen-box">
+          <label>✨ إنشاء سريع بالذكاء الاصطناعي (اكتب فكرة من سطر واحد)</label>
+          <div class="ai-gen-row">
+            <input type="text" id="ai-gen-idea" placeholder="مثلاً: طبيبة جريئة وأختها الخجولة في شجار حولك" />
+            <button id="btn-ai-gen" class="primary-btn">توليد</button>
+          </div>
+          <div id="ai-gen-status" class="status-box hidden"></div>
+        </div>
+
+        <input type="hidden" id="char-id" />
+
+        <label>عنوان القصة أو اسم الشخصية</label>
+        <input type="text" id="char-name" placeholder="مثلاً: ليلى ونادين - صفقة منتصف الليل" />
+
+        <div class="two-col">
+          <div>
+            <label>النوع</label>
+            <select id="char-type">
+              <option value="duo">ثنائية (شخصيتان معاً)</option>
+              <option value="single">فردية (شخصية واحدة)</option>
+            </select>
+          </div>
+          <div>
+            <label>التصنيف</label>
+            <select id="char-category">
+              <option value="drama">دراما وتوتر</option>
+              <option value="romance">رومانسية وعاطفة</option>
+              <option value="mystery">غموض ومناورة</option>
+            </select>
+          </div>
+        </div>
+
+        <label>صورة القصة (تُضغط تلقائياً لحماية ذاكرة الهاتف)</label>
+        <input type="file" id="char-avatar-file" accept="image/*" />
+
+        <label>وصف مختصر يظهر في القائمة</label>
+        <input type="text" id="char-tagline" placeholder="سطر واحد يلخص الصراع أو العلاقة..." />
+
+        <label>الشخصيات والأعمار والطباع والأجندة الخفية</label>
+        <textarea id="char-persona" rows="3" placeholder="اكتب اسم وعمر كل شخصية (أعمار بالغة واضحة) وما تريده سراً..."></textarea>
+
+        <label>بصمة الكلام المستقلة (سر الواقعية)</label>
+        <textarea id="char-voiceprint" rows="3" placeholder="نبرة الكلام، طول الجمل، كيف ترد عند الاستفزاز، نقاط ضعفها، أسلوب دفاعها..."></textarea>
+
+        <label>خلفية القصة والموقف الحالي (Scenario)</label>
+        <textarea id="char-scenario" rows="3" placeholder="ماذا حدث قبل بداية المشهد؟"></textarea>
+
+        <label>المشهد الافتتاحي (أول رسالة عند الدخول)</label>
+        <textarea id="char-first-msg" rows="5" placeholder="اكتب المشهد الافتتاحي بالأفعال بين نجمتين والحوار والأفكار..."></textarea>
+      </div>
+      <div class="modal-foot row-foot">
+        <button id="btn-delete-char" class="danger-btn hidden">حذف</button>
+        <button id="btn-save-char" class="primary-btn full">حفظ القصة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة ذاكرة القصة طويلة الأمد -->
+  <div id="modal-memory" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🧠 ذاكرة القصة طويلة الأمد</h3>
+        <button class="close-modal icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="mem-stats" class="status-box">إجمالي الرسائل: 0</div>
+        <label>الملخص التراكمي المحفوظ (يتحدث تلقائياً كل 16 رسالة وعند القفزة الزمنية، ويمكنك تعديله يدوياً)</label>
+        <textarea id="mem-summary-text" rows="8" placeholder="لا يوجد ملخص بعد... سيتكوّن تلقائياً مع تقدم المحادثة."></textarea>
+        <button id="btn-force-summarize" class="secondary-btn full-btn">⚡ تحديث الملخص الآن بالذكاء</button>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-save-memory" class="primary-btn full">حفظ الذاكرة</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="characters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
