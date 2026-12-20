@@ -1,0 +1,11 @@
+{
+  "name": "StoryChat v2 - قصصي",
+  "short_name": "StoryChat",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0d13",
+  "theme_color": "#141824",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl"
+}
