@@ -144,6 +144,7 @@ function rankGoogleModels(names) {
 
 function populateGoogleModelSelect(models, selected) {
   const sel = $("input-google-model");
+  if (!sel) return;
   const list = models && models.length ? models : DEFAULT_GOOGLE_MODELS;
   sel.innerHTML = "";
   for (const m of list) {
@@ -266,7 +267,7 @@ function parseAIResponse(rawText) {
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
-      .map((l) => (l.startsWith("💭") || l.startsWith("أفكار ") ? (l.startsWith("💭") ? l : "💭 " + l) : "💭 " + l));
+      .map((l) => (l.startsWith("💭") ? l : "💭 " + l));
   }
 
   let scene = raw
@@ -327,7 +328,6 @@ function normalizeContentsForGoogle(historyMsgs, sysPrompt, injectSysInContents,
     merged.push({ role: "user", text: "[أكمل المشهد بناءً على آخر تطور.]" });
   }
 
-  // حقن التذكير العميق (Author's Note) قرب آخر رسالة لتثبيت الأسلوب حتى بعد 1000 رسالة
   if (authorsNote) {
     const lastIdx = merged.length - 1;
     merged[lastIdx].text += `\n\n[${authorsNote}]`;
@@ -421,13 +421,11 @@ async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
 
     try {
       const usePenalties = opts.usePenalties !== false;
-      // المحاولة 1: أسرع إعداد مع منع التكرار وإيقاف التفكير البطيء
       let res = await sendReq(
         { noThink: true, withPenalties: usePenalties, maxTok: opts.maxTokens ?? 1800 },
         opts.timeoutMs ?? 45000
       );
 
-      // تراجع ذكي عند 400: إذا رفض عقوبة التكرار فقط نبقي على سرعة noThink
       if (res.status === 400 && usePenalties) {
         const err1 = await res.clone().json().catch(() => ({}));
         const msg1 = (err1.error?.message || "").toLowerCase();
@@ -439,7 +437,6 @@ async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
         }
       }
 
-      // تراجع ثانٍ آمن عند 400: إزالة thinkingConfig ورفع السقف إلى 4096 ليكتمل النص العربي
       if (res.status === 400) {
         res = await sendReq(
           { noThink: false, withPenalties: false, maxTok: Math.max(opts.maxTokens ?? 1800, 4096) },
@@ -530,100 +527,6 @@ async function callOpenRouterRaw(messages, opts = {}) {
     opts.signal || null
   );
 
-  // تراجع آمن إذا رفض أحد مزودي OpenRouter خياري min_p أو repetition_penalty
-  if (res.status === 400) {
-    const basicPayload = {
-      model,
-      messages,
-      temperature: opts.temperature ?? 0.85,
-      top_p: 0.92,
-      max_tokens: opts.maxTokens ?? 1500
-    };
-    res = await fetchWithTimeout(
-      "https://openrouter.ai/api/v1/chat/completions",
-      { method: "POST", headers, body: JSON.stringify(basicPayload) },
-      opts.timeoutMs ?? 45000,
-      opts.signal || null
-    );
-  }
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message || `خطأ Google (${res.status})`);
-      }
-
-      const text = extractCleanTextFromGoogle(data);
-      const finishReason = data.candidates?.[0]?.finishReason || "";
-
-      if (!text) {
-        if (finishReason === "MAX_TOKENS") {
-          lastErr = new Error(`${model}: استنفد الحد في التفكير، جارٍ التبديل للبديل...`);
-          continue;
-        }
-        const reason = finishReason || data.promptFeedback?.blockReason || "رد فارغ";
-        throw new Error(`توقف الرد بسبب الفلتر (${reason}). يمكنك التبديل إلى OpenRouter من الزر العلوي.`);
-      }
-
-      return { text, usedModel: model };
-    } catch (err) {
-      if (err && err.isUserAbort) throw err;
-      lastErr = err;
-      const msg = err?.message || "";
-      const retryable =
-        msg.includes("مهلة الانتظار") ||
-        msg.includes("Failed to fetch") ||
-        msg.includes("429") ||
-        msg.includes("503") ||
-        msg.includes("404") ||
-        msg.includes("التبديل للبديل");
-      if (!retryable) break;
-    }
-  }
-
-  throw lastErr || new Error("تعذر الحصول على رد من Google AI Studio. جرّب زر «فحص المفتاح» داخل الإعدادات.");
-}
-
-async function callGoogleAPI(char, historyMsgs, onTryModel, signal) {
-  const sysPrompt = buildSystemPrompt(char);
-  const authorsNote = buildAuthorsNote(char);
-  return callGoogleRaw(
-    (isGemma) => normalizeContentsForGoogle(historyMsgs, sysPrompt, isGemma, authorsNote),
-    sysPrompt,
-    [state.settings.googleModel],
-    { onTryModel, signal }
-  );
-}
-
-/* ========= استدعاء OpenRouter مع Sampling ومنع التكرار ========= */
-async function callOpenRouterRaw(messages, opts = {}) {
-  const apiKey = state.settings.orKey.trim();
-  if (!apiKey) throw new Error("أضف مفتاح OpenRouter من الإعدادات (⚙️) أولاً.");
-
-  const model = state.settings.orModel.trim() || "deepseek/deepseek-chat-v3-0324:free";
-  const headers = {
-    "Content-Type": "application/json",
-    "Authorization": `Bearer ${apiKey}`,
-    "HTTP-Referer": location.href,
-    "X-Title": "StoryChat v2.1"
-  };
-
-  const fullPayload = {
-    model,
-    messages,
-    temperature: opts.temperature ?? 0.85,
-    top_p: 0.92,
-    min_p: 0.05,
-    repetition_penalty: 1.08,
-    max_tokens: opts.maxTokens ?? 1500
-  };
-
-  let res = await fetchWithTimeout(
-    "https://openrouter.ai/api/v1/chat/completions",
-    { method: "POST", headers, body: JSON.stringify(fullPayload) },
-    opts.timeoutMs ?? 45000,
-    opts.signal || null
-  );
-
-  // تراجع آمن إذا رفض أحد مزودي OpenRouter خياري min_p أو repetition_penalty
   if (res.status === 400) {
     const basicPayload = {
       model,
@@ -666,7 +569,7 @@ async function callOpenRouterAPI(char, historyMsgs, signal) {
   }
   return callOpenRouterRaw(messages, { signal });
 }
-/* ====== نهاية الجزء 1 — ألصق الجزء 2 أسفل هذا السطر مباشرة ====== */
+
 /* ========= الفاحص المحلي للموجه الهجين ========= */
 const EXPLICIT_REGEX = /(قضيب|فرج|كسك|كسها|لحس|الحس|نمارس الجنس|امارس الجنس|نيك|انيك|اغتصاب|عاري تماما|تخلع كل|ممارسة الجنس)/i;
 
@@ -886,12 +789,13 @@ const CATEGORY_LABELS = { drama: "دراما", romance: "رومانسية", myst
 
 function renderHome() {
   const list = $("char-list");
+  if (!list) return;
   list.innerHTML = "";
-  const q = ($("search-input").value || "").trim().toLowerCase();
+  const q = ($("search-input")?.value || "").trim().toLowerCase();
   const f = state.activeFilter;
 
   const hasKey = Boolean(state.settings.googleKey.trim() || state.settings.orKey.trim());
-  $("key-warning").classList.toggle("hidden", hasKey);
+  $("key-warning")?.classList.toggle("hidden", hasKey);
 
   const items = state.characters
     .filter((c) => {
@@ -907,7 +811,9 @@ function renderHome() {
     })
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-  $("char-count").textContent = `${items.length} من ${state.characters.length} قصة`;
+  if ($("char-count")) {
+    $("char-count").textContent = `${items.length} من ${state.characters.length} قصة`;
+  }
 
   for (const c of items) {
     const card = document.createElement("div");
@@ -937,6 +843,7 @@ function getCurrentChar() {
 
 function updateEngineBadge() {
   const btn = $("btn-mode-toggle");
+  if (!btn) return;
   btn.textContent = state.engine === "google" ? "Google" : "OpenRouter";
   btn.classList.toggle("or-active", state.engine === "openrouter");
 }
@@ -944,6 +851,7 @@ function updateEngineBadge() {
 function setBusyUI(busy) {
   state.isBusy = busy;
   const btn = $("btn-send");
+  if (!btn) return;
   if (busy) {
     btn.textContent = "⏹";
     btn.title = "إيقاف الطلب فوراً";
