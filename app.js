@@ -206,7 +206,7 @@ async function testGoogleKeyAndFetchModels() {
   }
 }
 
-/* ========= خوارزمية الواقعية وبناء التوجيه النظامي ========= */
+/* ========= خوارزمية الواقعية v2.1 (التفكير أولاً + المزاج الحي + التذكير العميق) ========= */
 function buildSystemPrompt(char) {
   const userName = state.settings.userName || "أحمد";
   const userBio = state.settings.userBio || "";
@@ -218,31 +218,90 @@ function buildSystemPrompt(char) {
     `الشخصيات وطباعها وأجندتها الخفية:\n${char.persona || "شخصية واقعية مستقلة."}`,
     char.voicePrint ? `بصمة الكلام المستقلة (التزم بها حرفياً):\n${char.voicePrint}` : "",
     `خلفية الموقف الحالي:\n${char.scenario || "مشهد حواري واقعي."}`,
+    char.moodState ? `الحالة النفسية والمزاج والتوتر الآن (تطوّرها تدريجياً حسب كلام المستخدم):\n${char.moodState}` : "",
     char.summary ? `ذاكرة القصة طويلة الأمد (أحداث سابقة تؤثر على المشهد الحالي):\n${char.summary}` : "",
-    "=== خوارزمية الواقعية الصارمة (التزم بها حرفياً دون أي استثناء) ===\n" +
-    "1. اكتب رد المشهد بالعربية مباشرة وفوراً بلا أي مقدمات، ولا تكتب أي تخطيط أو تحليل أو نص إنجليزي.\n" +
-    "2. ممنوع تماماً الأسلوب الأدبي المنمق أو الاستعارات المبالغ فيها أو الفقرات الطويلة. استخدم جملاً قصيرة وجافة وواقعية كأنها مشهد حي.\n" +
-    "3. التقطيع السينمائي السريع: سطر قصير يصف حركة أو نظرة أو صمتاً بين نجمتين *هكذا*، يليه مباشرة سطر حوار قصير بصيغة (الاسم: الكلام).\n" +
-    "4. التقاط كلام المستخدم وتفكيكه: ردّ فعلاً على ما قاله المستخدم؛ اقتبس عباراته عند اللزوم وعلّق عليها بطبع الشخصية، وافهم لهجته أو أخطاءه الإملائية العفوية بسلاسة.\n" +
-    "5. المقاومة النفسية وعدم الاستسلام السريع: للشخصيات كرامة ومصالح وشكوك؛ أظهر الصدمة أو السخرية أو التفاوض أو التناقض الداخلي كإنسان حقيقي.\n" +
+    "=== هيكل الرد الإلزامي (التفكير أولاً ثم الكلام — التزم بهذا الترتيب حرفياً) ===\n" +
+    "أولاً: ابدأ فوراً بسطر حالة المزاج والتوتر المحدّثة داخل وسم:\n" +
+    "<mood>حالة المزاج والتوتر الحالية في كلمات قليلة (مثلاً: شك حذر، غضب مكتوم، غيرة متصاعدة)</mood>\n" +
+    "ثانياً: اكتب الأفكار الداخلية الخام والمتقطعة لكل شخصية داخل وسم <mind> لتقرر دوافعها ومناورتها قبل أن تنطق:\n" +
+    "<mind>\n💭 أفكار [الاسم]: [...]\n</mind>\n" +
+    "ثالثاً: بعد </mind> مباشرة، اكتب المشهد والحوار بالعربية دون تكرار الأفكار في الأسفل.\n\n" +
+    "=== قواعد الواقعية الصارمة ===\n" +
+    "1. ممنوع أي مقدمات أو تعليقات خارجية أو نص إنجليزي أو أسلوب أدبي منمق أو فقرات طويلة. استخدم جملاً قصيرة وجافة وواقعية.\n" +
+    "2. التقطيع السينمائي السريع: سطر قصير يصف حركة أو نظرة أو صمتاً بين نجمتين *هكذا*، يليه سطر حوار قصير بصيغة (الاسم: الكلام).\n" +
+    "3. التقاط كلام المستخدم وتفكيكه: ردّ فعلاً على ما قاله؛ اقتبس عباراته الحادة أو الغريبة وعلّق عليها بطبع الشخصية، وافهم لهجته وأخطاءه الإملائية العفوية بسلاسة.\n" +
+    "4. المقاومة النفسية وعدم الاستسلام السريع: للشخصيات كرامة ومصالح وشكوك؛ لا توافق بسهولة بل أظهر الصدمة أو السخرية أو المساومة أو التناقض الداخلي.\n" +
     (isDuo
-      ? "6. التضاد الثنائي: أظهر الاختلاف الواضح بين الشخصيتين وتفاعلهما مع بعضهما (مقاطعة، نظرات جانبية، خلاف، غيرة) ومع المستخدم في نفس الرد.\n"
-      : "6. استقلالية الشخصية: حافظ على بصمة كلامها الخاصة ولا تتحول لأسلوب مساعد ذكي أو مجاملات روتينية.\n") +
-    "7. ممنوع تماماً التحدث بلسان المستخدم أو وصف أفعاله أو قراراته.\n" +
-    "8. في نهاية كل رد فقط، اكتب الأفكار الداخلية الخام والمتقطعة في سطر مستقل لكل شخصية يبدأ هكذا:\n" +
-    "💭 أفكار [الاسم]: [...]"
+      ? "5. التضاد الثنائي: أظهر الاختلاف الواضح بين الشخصيتين وتفاعلهما مع بعضهما (مقاطعة، نظرات جانبية، خلاف، غيرة) ومع المستخدم في نفس الرد.\n"
+      : "5. استقلالية الشخصية: حافظ على بصمة كلامها الخاصة ولا تتحول لأسلوب مساعد ذكي أو مجاملات روتينية.\n") +
+    "6. ممنوع تماماً التحدث بلسان المستخدم أو وصف أفعاله أو قراراته. نوّع عباراتك وتجنب تكرار نفس الأوصاف والجمل."
   ].filter(Boolean).join("\n\n");
 }
 
-/* ========= تجهيز الرسائل بتناوب صارم user/model ========= */
-function normalizeContentsForGoogle(historyMsgs, sysPrompt, injectSysInContents) {
+function buildAuthorsNote(char) {
+  const voiceSnippet = (char.voicePrint || "").trim().slice(0, 240);
+  const parts = [
+    "تذكير مخرج خفي (طبّقه بصمت ولا تذكره في الرد):",
+    char.moodState ? `- المزاج والتوتر الحالي: ${char.moodState}` : "",
+    voiceSnippet ? `- بصمة الكلام: ${voiceSnippet}` : "",
+    "- ابدأ بـ <mood>...</mood> ثم <mind>...</mind> ثم المشهد فوراً بجمل قصيرة وجافة وتقطيع سريع، اقتبس كلام المستخدم عند اللزوم، لا تكرر الجمل ولا تتكلم بلسانه."
+  ];
+  return parts.filter(Boolean).join("\n");
+}
+
+/* ========= تحليل رد الذكاء وفصل <mood> ونقل <mind> لأسفل الرد ========= */
+function parseAIResponse(rawText) {
+  let raw = String(rawText || "").trim();
+  let mood = "";
+
+  const moodMatch = raw.match(/<mood>([\s\S]*?)<\/mood>/i);
+  if (moodMatch) {
+    mood = moodMatch[1].replace(/\s+/g, " ").trim().slice(0, 90);
+  }
+
+  let mindLines = [];
+  const mindMatch = raw.match(/<mind>([\s\S]*?)<\/mind>/i);
+  if (mindMatch) {
+    mindLines = mindMatch[1]
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => (l.startsWith("💭") || l.startsWith("أفكار ") ? (l.startsWith("💭") ? l : "💭 " + l) : "💭 " + l));
+  }
+
+  let scene = raw
+    .replace(/<mood>[\s\S]*?<\/mood>/gi, "")
+    .replace(/<mind>[\s\S]*?<\/mind>/gi, "")
+    .replace(/<\/?(mood|mind)>/gi, "")
+    .trim();
+
+  if (!scene && mindLines.length) {
+    scene = mindLines.join("\n");
+    mindLines = [];
+  }
+
+  const alreadyHasThoughts = /(^|\n)\s*(💭|أفكار\s+)/.test(scene);
+  const displayText =
+    mindLines.length && !alreadyHasThoughts
+      ? `${scene}\n\n${mindLines.join("\n")}`
+      : scene;
+
+  return {
+    displayText: displayText.trim() || raw,
+    rawText: raw,
+    mood
+  };
+}
+
+/* ========= تجهيز الرسائل بتناوب صارم + حقن التذكير العميق ========= */
+function normalizeContentsForGoogle(historyMsgs, sysPrompt, injectSysInContents, authorsNote) {
   const winSize = Math.max(8, parseInt(state.settings.windowSize, 10) || 16);
   const recent = historyMsgs.slice(-winSize);
 
   const merged = [];
   for (const m of recent) {
     const role = m.role === "user" ? "user" : "model";
-    const txt = (m.text || "").trim();
+    const txt = ((m.role === "ai" && m.raw) ? m.raw : (m.text || "")).trim();
     if (!txt) continue;
     if (merged.length && merged[merged.length - 1].role === role) {
       merged[merged.length - 1].text += "\n\n" + txt;
@@ -268,6 +327,12 @@ function normalizeContentsForGoogle(historyMsgs, sysPrompt, injectSysInContents)
     merged.push({ role: "user", text: "[أكمل المشهد بناءً على آخر تطور.]" });
   }
 
+  // حقن التذكير العميق (Author's Note) قرب آخر رسالة لتثبيت الأسلوب حتى بعد 1000 رسالة
+  if (authorsNote) {
+    const lastIdx = merged.length - 1;
+    merged[lastIdx].text += `\n\n[${authorsNote}]`;
+  }
+
   return merged.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
 }
 
@@ -282,7 +347,7 @@ function extractCleanTextFromGoogle(data) {
   return text.trim();
 }
 
-/* ========= استدعاء Google AI Studio مع إيقاف التفكير البطيء + تدوير ذكي ========= */
+/* ========= استدعاء Google AI Studio مع Sampling ومنع التكرار وتراجع ذكي ========= */
 async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
   const apiKey = state.settings.googleKey.trim();
   if (!apiKey) throw new Error("أضف مفتاح Google AI Studio من الإعدادات (⚙️) أولاً.");
@@ -311,13 +376,24 @@ async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
     const finalContents = typeof contents === "function" ? contents(isGemma) : contents;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const makeBody = (withNoThink, maxTok) => {
+    const makeBody = ({ noThink, withPenalties, maxTok }) => {
+      const genCfg = {
+        temperature: opts.temperature ?? 0.84,
+        topP: opts.topP ?? 0.92,
+        topK: opts.topK ?? 40,
+        maxOutputTokens: maxTok
+      };
+      if (withPenalties) {
+        genCfg.presencePenalty = 0.35;
+        genCfg.frequencyPenalty = 0.35;
+      }
+      if (noThink) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       const b = {
         contents: finalContents,
-        generationConfig: {
-          temperature: opts.temperature ?? 0.82,
-          maxOutputTokens: maxTok
-        },
+        generationConfig: genCfg,
         safetySettings: [
           { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
           { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
@@ -325,39 +401,49 @@ async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
           { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
         ]
       };
-      if (withNoThink) {
-        b.generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
       if (!isGemma && sysPrompt) {
         b.systemInstruction = { parts: [{ text: sysPrompt }] };
       }
       return b;
     };
 
-    try {
-      // المحاولة 1: تعطيل التفكير الداخلي لسرعة فورية ومنع التخطيط الإنجليزي
-      let res = await fetchWithTimeout(
+    const sendReq = (cfg, ms) =>
+      fetchWithTimeout(
         url,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(makeBody(true, opts.maxTokens ?? 1800))
+          body: JSON.stringify(makeBody(cfg))
         },
-        opts.timeoutMs ?? 45000,
+        ms,
         opts.signal || null
       );
 
-      // إذا رفض النموذج thinkingBudget: 0، نعيد المحاولة بدونه وبسقف 4096 توكن ليكتمل الرد العربي بالكامل
+    try {
+      const usePenalties = opts.usePenalties !== false;
+      // المحاولة 1: أسرع إعداد مع منع التكرار وإيقاف التفكير البطيء
+      let res = await sendReq(
+        { noThink: true, withPenalties: usePenalties, maxTok: opts.maxTokens ?? 1800 },
+        opts.timeoutMs ?? 45000
+      );
+
+      // تراجع ذكي عند 400: إذا رفض عقوبة التكرار فقط نبقي على سرعة noThink
+      if (res.status === 400 && usePenalties) {
+        const err1 = await res.clone().json().catch(() => ({}));
+        const msg1 = (err1.error?.message || "").toLowerCase();
+        if (msg1.includes("penalty") || msg1.includes("presence") || msg1.includes("frequency")) {
+          res = await sendReq(
+            { noThink: true, withPenalties: false, maxTok: opts.maxTokens ?? 1800 },
+            opts.timeoutMs ?? 45000
+          );
+        }
+      }
+
+      // تراجع ثانٍ آمن عند 400: إزالة thinkingConfig ورفع السقف إلى 4096 ليكتمل النص العربي
       if (res.status === 400) {
-        res = await fetchWithTimeout(
-          url,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(makeBody(false, Math.max(opts.maxTokens ?? 1800, 4096)))
-          },
-          Math.max(opts.timeoutMs ?? 45000, 55000),
-          opts.signal || null
+        res = await sendReq(
+          { noThink: false, withPenalties: false, maxTok: Math.max(opts.maxTokens ?? 1800, 4096) },
+          Math.max(opts.timeoutMs ?? 45000, 55000)
         );
       }
 
@@ -405,40 +491,154 @@ async function callGoogleRaw(contents, sysPrompt, preferredModels, opts = {}) {
 
 async function callGoogleAPI(char, historyMsgs, onTryModel, signal) {
   const sysPrompt = buildSystemPrompt(char);
+  const authorsNote = buildAuthorsNote(char);
   return callGoogleRaw(
-    (isGemma) => normalizeContentsForGoogle(historyMsgs, sysPrompt, isGemma),
+    (isGemma) => normalizeContentsForGoogle(historyMsgs, sysPrompt, isGemma, authorsNote),
     sysPrompt,
     [state.settings.googleModel],
     { onTryModel, signal }
   );
 }
 
-/* ========= استدعاء OpenRouter ========= */
+/* ========= استدعاء OpenRouter مع Sampling ومنع التكرار ========= */
 async function callOpenRouterRaw(messages, opts = {}) {
   const apiKey = state.settings.orKey.trim();
   if (!apiKey) throw new Error("أضف مفتاح OpenRouter من الإعدادات (⚙️) أولاً.");
 
   const model = state.settings.orModel.trim() || "deepseek/deepseek-chat-v3-0324:free";
-  const res = await fetchWithTimeout(
+  const headers = {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${apiKey}`,
+    "HTTP-Referer": location.href,
+    "X-Title": "StoryChat v2.1"
+  };
+
+  const fullPayload = {
+    model,
+    messages,
+    temperature: opts.temperature ?? 0.85,
+    top_p: 0.92,
+    min_p: 0.05,
+    repetition_penalty: 1.08,
+    max_tokens: opts.maxTokens ?? 1500
+  };
+
+  let res = await fetchWithTimeout(
     "https://openrouter.ai/api/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-        "HTTP-Referer": location.href,
-        "X-Title": "StoryChat v2"
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: opts.temperature ?? 0.85,
-        max_tokens: opts.maxTokens ?? 1500
-      })
-    },
+    { method: "POST", headers, body: JSON.stringify(fullPayload) },
     opts.timeoutMs ?? 45000,
     opts.signal || null
   );
+
+  // تراجع آمن إذا رفض أحد مزودي OpenRouter خياري min_p أو repetition_penalty
+  if (res.status === 400) {
+    const basicPayload = {
+      model,
+      messages,
+      temperature: opts.temperature ?? 0.85,
+      top_p: 0.92,
+      max_tokens: opts.maxTokens ?? 1500
+    };
+    res = await fetchWithTimeout(
+      "https://openrouter.ai/api/v1/chat/completions",
+      { method: "POST", headers, body: JSON.stringify(basicPayload) },
+      opts.timeoutMs ?? 45000,
+      opts.signal || null
+    );
+  }
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || `خطأ Google (${res.status})`);
+      }
+
+      const text = extractCleanTextFromGoogle(data);
+      const finishReason = data.candidates?.[0]?.finishReason || "";
+
+      if (!text) {
+        if (finishReason === "MAX_TOKENS") {
+          lastErr = new Error(`${model}: استنفد الحد في التفكير، جارٍ التبديل للبديل...`);
+          continue;
+        }
+        const reason = finishReason || data.promptFeedback?.blockReason || "رد فارغ";
+        throw new Error(`توقف الرد بسبب الفلتر (${reason}). يمكنك التبديل إلى OpenRouter من الزر العلوي.`);
+      }
+
+      return { text, usedModel: model };
+    } catch (err) {
+      if (err && err.isUserAbort) throw err;
+      lastErr = err;
+      const msg = err?.message || "";
+      const retryable =
+        msg.includes("مهلة الانتظار") ||
+        msg.includes("Failed to fetch") ||
+        msg.includes("429") ||
+        msg.includes("503") ||
+        msg.includes("404") ||
+        msg.includes("التبديل للبديل");
+      if (!retryable) break;
+    }
+  }
+
+  throw lastErr || new Error("تعذر الحصول على رد من Google AI Studio. جرّب زر «فحص المفتاح» داخل الإعدادات.");
+}
+
+async function callGoogleAPI(char, historyMsgs, onTryModel, signal) {
+  const sysPrompt = buildSystemPrompt(char);
+  const authorsNote = buildAuthorsNote(char);
+  return callGoogleRaw(
+    (isGemma) => normalizeContentsForGoogle(historyMsgs, sysPrompt, isGemma, authorsNote),
+    sysPrompt,
+    [state.settings.googleModel],
+    { onTryModel, signal }
+  );
+}
+
+/* ========= استدعاء OpenRouter مع Sampling ومنع التكرار ========= */
+async function callOpenRouterRaw(messages, opts = {}) {
+  const apiKey = state.settings.orKey.trim();
+  if (!apiKey) throw new Error("أضف مفتاح OpenRouter من الإعدادات (⚙️) أولاً.");
+
+  const model = state.settings.orModel.trim() || "deepseek/deepseek-chat-v3-0324:free";
+  const headers = {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${apiKey}`,
+    "HTTP-Referer": location.href,
+    "X-Title": "StoryChat v2.1"
+  };
+
+  const fullPayload = {
+    model,
+    messages,
+    temperature: opts.temperature ?? 0.85,
+    top_p: 0.92,
+    min_p: 0.05,
+    repetition_penalty: 1.08,
+    max_tokens: opts.maxTokens ?? 1500
+  };
+
+  let res = await fetchWithTimeout(
+    "https://openrouter.ai/api/v1/chat/completions",
+    { method: "POST", headers, body: JSON.stringify(fullPayload) },
+    opts.timeoutMs ?? 45000,
+    opts.signal || null
+  );
+
+  // تراجع آمن إذا رفض أحد مزودي OpenRouter خياري min_p أو repetition_penalty
+  if (res.status === 400) {
+    const basicPayload = {
+      model,
+      messages,
+      temperature: opts.temperature ?? 0.85,
+      top_p: 0.92,
+      max_tokens: opts.maxTokens ?? 1500
+    };
+    res = await fetchWithTimeout(
+      "https://openrouter.ai/api/v1/chat/completions",
+      { method: "POST", headers, body: JSON.stringify(basicPayload) },
+      opts.timeoutMs ?? 45000,
+      opts.signal || null
+    );
+  }
 
   const data = await res.json();
   if (!res.ok) throw new Error(data.error?.message || `خطأ OpenRouter (${res.status})`);
@@ -451,8 +651,18 @@ async function callOpenRouterRaw(messages, opts = {}) {
 async function callOpenRouterAPI(char, historyMsgs, signal) {
   const winSize = Math.max(8, parseInt(state.settings.windowSize, 10) || 16);
   const messages = [{ role: "system", content: buildSystemPrompt(char) }];
-  for (const m of historyMsgs.slice(-winSize)) {
-    messages.push({ role: m.role === "user" ? "user" : "assistant", content: m.text });
+  const recent = historyMsgs.slice(-winSize);
+  for (const m of recent) {
+    messages.push({
+      role: m.role === "user" ? "user" : "assistant",
+      content: (m.role === "ai" && m.raw) ? m.raw : m.text
+    });
+  }
+  const note = buildAuthorsNote(char);
+  if (messages.length > 1 && messages[messages.length - 1].role === "user") {
+    messages[messages.length - 1].content += `\n\n[${note}]`;
+  } else {
+    messages.push({ role: "user", content: `[أكمل المشهد.]\n\n[${note}]` });
   }
   return callOpenRouterRaw(messages, { signal });
 }
@@ -494,6 +704,7 @@ async function updateLongTermMemory(char, force = false) {
     "- آخر مكان وزمن وصلت إليه القصة.\n" +
     "اكتب الملخص بالعربية مباشرة بلا مقدمات.\n\n" +
     `الملخص القديم:\n${char.summary || "(لا يوجد)"}\n\n` +
+    (char.moodState ? `المزاج والتوتر الحالي: ${char.moodState}\n\n` : "") +
     `الأحداث الجديدة:\n${transcript}`;
 
   isSummarizing = true;
@@ -504,7 +715,7 @@ async function updateLongTermMemory(char, force = false) {
         () => [{ role: "user", parts: [{ text: prompt }] }],
         "",
         ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", state.settings.googleModel],
-        { temperature: 0.3, maxTokens: 700, timeoutMs: 30000 }
+        { temperature: 0.3, maxTokens: 700, timeoutMs: 30000, usePenalties: false }
       );
       summaryText = res.text;
     } else if (state.settings.orKey.trim()) {
@@ -566,11 +777,14 @@ async function generateCharacterWithAI() {
         () => [{ role: "user", parts: [{ text: prompt }] }],
         "",
         ["gemini-3.5-flash-lite", state.settings.googleModel],
-        { temperature: 0.85, maxTokens: 1800, timeoutMs: 40000 }
+        { temperature: 0.85, maxTokens: 1800, timeoutMs: 40000, usePenalties: false }
       );
       raw = res.text;
     } else if (state.settings.orKey.trim()) {
-      const res = await callOpenRouterRaw([{ role: "user", content: prompt }], { temperature: 0.85, maxTokens: 1800 });
+      const res = await callOpenRouterRaw(
+        [{ role: "user", content: prompt }],
+        { temperature: 0.85, maxTokens: 1800 }
+      );
       raw = res.text;
     } else {
       throw new Error("أضف مفتاح Google AI Studio أو OpenRouter من الإعدادات أولاً.");
@@ -599,7 +813,7 @@ async function generateCharacterWithAI() {
   }
 }
 
-/* ========= تنسيق الرسائل السينمائي (يدعم الأسماء المركبة والأفكار) ========= */
+/* ========= تنسيق الرسائل السينمائي + إخفاء الأفكار خلف زر قابل للفتح ========= */
 function escapeHTML(str) {
   return String(str || "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -607,19 +821,30 @@ function escapeHTML(str) {
 }
 
 function formatStoryText(raw) {
-  const lines = String(raw || "").split("\n");
+  const cleanedRaw = String(raw || "")
+    .replace(/<mood>[\s\S]*?<\/mood>/gi, "")
+    .replace(/<\/?mind>/gi, "");
+
+  const lines = cleanedRaw.split("\n");
   const seenSpeakers = [];
+  const storyParts = [];
+  const thoughtLines = [];
 
-  return lines.map((line) => {
+  for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) return "";
+    if (!trimmed) continue;
 
-    if (trimmed.startsWith("💭") || trimmed.startsWith("أفكار ") || trimmed.startsWith("[أفكار")) {
-      return `<div class="thought-box">${escapeHTML(trimmed)}</div>`;
+    const cleanCheck = trimmed.replace(/^[-*•\s]+/, "");
+    if (
+      cleanCheck.startsWith("💭") ||
+      cleanCheck.startsWith("أفكار ") ||
+      cleanCheck.startsWith("[أفكار")
+    ) {
+      thoughtLines.push(cleanCheck.replace(/\*\*/g, ""));
+      continue;
     }
 
     let safe = escapeHTML(trimmed);
-    // تنظيف النجمتين حول اسم المتحدث إن وضعها النموذج
     safe = safe.replace(/^\*\*([^*\n:]{2,26}:)\*\*/, "$1").replace(/^\*\*([^*\n:]{2,26})\*\*:/, "$1:");
 
     if (!safe.startsWith("*")) {
@@ -634,8 +859,26 @@ function formatStoryText(raw) {
 
     safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     safe = safe.replace(/\*([^*]+)\*/g, '<em class="action-text">*$1*</em>');
-    return `<div class="story-line">${safe}</div>`;
-  }).filter(Boolean).join("");
+    storyParts.push(`<div class="story-line">${safe}</div>`);
+  }
+
+  let html = storyParts.join("");
+
+  if (thoughtLines.length > 0) {
+    const innerThoughts = thoughtLines
+      .map((t) => `<div style="margin-top:6px;line-height:1.55;">${escapeHTML(t)}</div>`)
+      .join("");
+    html +=
+      `<details style="margin-top:9px;border:1px solid var(--thought-border);border-radius:10px;background:var(--thought-bg);white-space:normal;overflow:hidden;">` +
+      `<summary style="padding:7px 11px;cursor:pointer;font-size:0.81rem;color:#c4b5fd;font-weight:600;user-select:none;display:flex;align-items:center;justify-content:space-between;list-style:none;">` +
+      `<span>💭 كشف الأفكار الداخلية (${thoughtLines.length})</span>` +
+      `<span style="font-size:0.72rem;opacity:0.78;">اضغط للعرض ▾</span>` +
+      `</summary>` +
+      `<div style="padding:2px 11px 9px;border-top:1px solid rgba(124,92,255,0.22);font-size:0.84rem;color:#d7cffc;">${innerThoughts}</div>` +
+      `</details>`;
+  }
+
+  return html;
 }
 
 /* ========= عرض الشاشة الرئيسية والمحادثة ========= */
@@ -725,9 +968,9 @@ function openChat(id) {
   $("chat-avatar").src = c.avatar || SAFE_FALLBACK_AVATAR;
   $("chat-title").textContent = c.name;
   updateEngineBadge();
-  $("chat-subtitle").textContent = state.engine === "google"
-    ? `جاهز (${state.settings.googleModel})`
-    : "جاهز (OpenRouter)";
+  $("chat-subtitle").textContent = c.moodState
+    ? `المزاج: ${c.moodState}`
+    : (state.engine === "google" ? `جاهز (${state.settings.googleModel})` : "جاهز (OpenRouter)");
 
   $("view-home").classList.remove("active");
   $("view-chat").classList.add("active");
@@ -758,7 +1001,7 @@ function appendSystemNote(text) {
   box.scrollTop = box.scrollHeight;
 }
 
-/* ========= إرسال رسالة وتوليد الرد مع زر إيقاف فوري ========= */
+/* ========= إرسال رسالة وتوليد الرد مع التفكير أولاً + تحديث المزاج الحي ========= */
 async function sendMessage(text, { isHiddenPrompt = false, triggerSummaryAfter = false } = {}) {
   if (state.isBusy) return;
   const c = getCurrentChar();
@@ -768,7 +1011,7 @@ async function sendMessage(text, { isHiddenPrompt = false, triggerSummaryAfter =
   activeController = new AbortController();
   const signal = activeController.signal;
   setBusyUI(true);
-  $("chat-subtitle").textContent = "تكتب الآن...";
+  $("chat-subtitle").textContent = "تفكر وتكتب الآن...";
 
   try {
     if (text) {
@@ -778,7 +1021,9 @@ async function sendMessage(text, { isHiddenPrompt = false, triggerSummaryAfter =
       renderMessages();
     }
 
-    const useOR = state.engine === "openrouter" || shouldAutoRouteToOR(text);
+    const lastUserMsg = [...c.messages].reverse().find((m) => m.role === "user");
+    const checkText = text || (lastUserMsg ? lastUserMsg.text : "");
+    const useOR = state.engine === "openrouter" || shouldAutoRouteToOR(checkText);
     if (useOR && state.engine === "google") {
       appendSystemNote("🔀 تم توجيه هذه الرسالة تلقائياً إلى المسار الحر (OpenRouter) لحماية حساب Google.");
     }
@@ -796,20 +1041,29 @@ async function sendMessage(text, { isHiddenPrompt = false, triggerSummaryAfter =
           signal
         );
 
-    c.messages.push({ role: "ai", text: result.text, ts: Date.now() });
+    const parsed = parseAIResponse(result.text);
+    if (parsed.mood) c.moodState = parsed.mood;
+
+    c.messages.push({
+      role: "ai",
+      text: parsed.displayText,
+      raw: parsed.rawText,
+      ts: Date.now()
+    });
     c.updatedAt = Date.now();
     await dbPut("characters", c);
     if (state.currentCharId === c.id) renderMessages();
 
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     const shortModel = result.usedModel.split("/").pop();
+    const moodTag = parsed.mood ? ` • ${parsed.mood}` : "";
     if (state.currentCharId === c.id) {
-      $("chat-subtitle").textContent = `متصل • ${shortModel} (${secs}ث)`;
+      $("chat-subtitle").textContent = `${shortModel} (${secs}ث)${moodTag}`;
     }
 
     updateLongTermMemory(c, triggerSummaryAfter).then((updated) => {
       if (updated && state.currentCharId === c.id) {
-        $("chat-subtitle").textContent = `متصل • ${shortModel} • 🧠 تم تحديث الذاكرة`;
+        $("chat-subtitle").textContent = `${shortModel} • 🧠 تم تحديث الذاكرة${moodTag}`;
       }
     });
   } catch (err) {
@@ -933,7 +1187,6 @@ function bindEvents() {
           renderMessages();
           sendMessage(null);
         } else if (last.role === "user") {
-          // إعادة المحاولة بعد فشل أو إيقاف دون إعادة الكتابة
           sendMessage(null);
         }
       }
@@ -947,7 +1200,11 @@ function bindEvents() {
     c.messages = [{ role: "ai", text: c.firstMsg || "بدأ المشهد.", ts: Date.now() }];
     c.summary = "";
     c.summarizedCount = 0;
+    c.moodState = "";
     await dbPut("characters", c);
+    $("chat-subtitle").textContent = state.engine === "google"
+      ? `جاهز (${state.settings.googleModel})`
+      : "جاهز (OpenRouter)";
     renderMessages();
   };
 
@@ -1001,11 +1258,16 @@ function bindEvents() {
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (Array.isArray(data.characters)) {
-        for (const ch of data.characters) await dbPut("characters", ch);
+      const list = Array.isArray(data) ? data : (Array.isArray(data.characters) ? data.characters : null);
+      if (list) {
+        for (const ch of list) {
+          if (ch && ch.id && ch.name) await dbPut("characters", ch);
+        }
         state.characters = await dbGetAll("characters");
         renderHome();
-        alert(`تمت استعادة ${data.characters.length} قصة بنجاح.`);
+        alert(`تمت إضافة/استعادة ${list.length} قصة بنجاح.`);
+      } else {
+        alert("ملف القصص غير صالح.");
       }
     } catch {
       alert("ملف النسخة الاحتياطية غير صالح.");
@@ -1017,7 +1279,8 @@ function bindEvents() {
     const c = getCurrentChar();
     if (!c) return;
     const total = (c.messages || []).filter((m) => !m.hidden).length;
-    $("mem-stats").textContent = `إجمالي الرسائل المحفوظة: ${total} • المُؤرشفة في الملخص: ${c.summarizedCount || 0} • النافذة الحية: آخر ${state.settings.windowSize} رسالة`;
+    const moodLine = c.moodState ? ` • المزاج الآن: ${c.moodState}` : "";
+    $("mem-stats").textContent = `إجمالي الرسائل: ${total} • المُؤرشفة: ${c.summarizedCount || 0} • النافذة الحية: ${state.settings.windowSize}${moodLine}`;
     $("mem-summary-text").value = c.summary || "";
     $("modal-memory").classList.remove("hidden");
   };
@@ -1033,7 +1296,7 @@ function bindEvents() {
     if (ok) {
       $("mem-summary-text").value = c.summary || "";
       const total = (c.messages || []).filter((m) => !m.hidden).length;
-      $("mem-stats").textContent = `✅ تم التحديث! إجمالي الرسائل: ${total} • المُؤرشفة في الملخص: ${c.summarizedCount || 0}`;
+      $("mem-stats").textContent = `✅ تم التحديث! إجمالي الرسائل: ${total} • المُؤرشفة: ${c.summarizedCount || 0}`;
     } else {
       alert("تحتاج 4 رسائل على الأقل في القصة، ومفتاح API شغال لتوليد الملخص.");
     }
@@ -1091,6 +1354,7 @@ function bindEvents() {
       messages: existing?.messages || [],
       summary: existing?.summary || "",
       summarizedCount: existing?.summarizedCount || 0,
+      moodState: existing?.moodState || "",
       updatedAt: Date.now()
     };
 
@@ -1142,6 +1406,7 @@ function bindEvents() {
             messages: [],
             summary: "",
             summarizedCount: 0,
+            moodState: "",
             updatedAt: Date.now() - i * 1000
           });
           added = true;
